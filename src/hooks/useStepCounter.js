@@ -57,14 +57,14 @@ export function useStepCounter() {
     try {
       const info = await NativeSteps.isAvailable();
       if (!info.available) {
-        setError('Is phone me step sensor nahi hai. Manual add use karo.');
+        setError('This phone has no step sensor. Use the manual buttons instead.');
         return;
       }
       if (!info.granted) {
         if (!ask) return;
         const res = await NativeSteps.requestPermission();
         if (!res.granted) {
-          setError('Physical activity permission nahi mili. Settings > Apps > siuBum > Permissions me allow karo.');
+          setError('Physical activity permission was denied. Allow it in Settings > Apps > siuBum > Permissions.');
           return;
         }
       }
@@ -73,7 +73,7 @@ export function useStepCounter() {
       setError('');
       storage.setString(ON_KEY, '1');
     } catch (e) {
-      setError(e?.message || 'Step sensor start nahi hua.');
+      setError(e?.message || 'Could not start the step sensor.');
     }
   }, []);
 
@@ -163,16 +163,16 @@ export function useStepCounter() {
     setError('');
     if (IS_NATIVE) return startNative(true);
     if (!webSupported) {
-      setError('Is device/browser me motion sensor nahi hai. Phone pe kholo.');
+      setError('This device or browser has no motion sensor. Open the app on your phone.');
       return;
     }
     try {
       if (needsPermission) {
         const res = await window.DeviceMotionEvent.requestPermission();
-        if (res !== 'granted') { setError('Motion permission nahi mili.'); return; }
+        if (res !== 'granted') { setError('Motion permission was denied.'); return; }
       }
     } catch {
-      setError('Motion permission nahi mili.');
+      setError('Motion permission was denied.');
       return;
     }
     s.current.gotEvent = false;
@@ -184,7 +184,7 @@ export function useStepCounter() {
         window.removeEventListener('devicemotion', onMotion);
         setActive(false);
         storage.setString(ON_KEY, '0');
-        setError('Sensor se data nahi aa raha. Ye phone pe hi chalega (laptop pe nahi).');
+        setError('No data from the motion sensor. This only works on a phone, not a laptop.');
       }
     }, 3000);
   }, [webSupported, needsPermission, onMotion, startNative]);

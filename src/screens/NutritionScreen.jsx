@@ -110,20 +110,20 @@ export default function NutritionScreen({ theme, accent }) {
           <Meter label="Protein" value={proteinTotal} goal={habitGoals.protein} unit="g" pct={proteinPct} theme={theme} accent={accent} />
         </div>
         <p className="text-xs mt-4" style={{ color: leftKcal < 0 ? '#f87171' : theme.textSecondary }}>
-          {leftKcal >= 0 ? `${leftKcal} kcal bache hain aaj ke liye` : `${Math.abs(leftKcal)} kcal limit se upar`}
+          {leftKcal >= 0 ? `${leftKcal} kcal left today` : `${Math.abs(leftKcal)} kcal over your limit`}
         </p>
       </Card>
 
       {/* ── Type what you ate ── */}
       <Card theme={theme}>
         <p className="text-[10px] uppercase tracking-[0.25em] mb-3" style={{ color: theme.textSecondary }}>
-          Kya khaya? Seedha likh do
+          What did you eat? Just type it
         </p>
         <textarea
           value={text}
           onChange={(e) => { setText(e.target.value); setPreview(null); }}
           rows={2}
-          placeholder="4 egg, 3 roti, 1 katori dal, 50g soya, 200g dahi"
+          placeholder="4 eggs, 3 roti, 1 bowl dal, 50g soya, 200g curd"
           className="w-full p-4 rounded-2xl border outline-none text-sm resize-none mb-3"
           style={field}
         />
@@ -133,7 +133,7 @@ export default function NutritionScreen({ theme, accent }) {
           className="w-full py-3 rounded-2xl font-bold uppercase tracking-[0.2em] text-xs flex items-center justify-center gap-2 transition-all active:scale-95 disabled:opacity-40"
           style={{ background: accent, color: theme.background }}
         >
-          <Wand2 size={14} /> Samjho
+          <Wand2 size={14} /> Read it
         </button>
 
         {preview && (
@@ -161,15 +161,15 @@ export default function NutritionScreen({ theme, accent }) {
                 <button onClick={confirmPreview}
                   className="w-full py-3 rounded-2xl border font-bold uppercase tracking-[0.2em] text-xs transition-all active:scale-95"
                   style={{ borderColor: accent, color: accent }}>
-                  Log me add karo
+                  Add to log
                 </button>
               </>
             ) : (
-              <p className="text-sm" style={{ color: theme.textSecondary }}>Kuch samajh nahi aaya, neeche list se chuno ya manual add karo.</p>
+              <p className="text-sm" style={{ color: theme.textSecondary }}>Couldn't recognise any food. Pick from the list below or add it manually.</p>
             )}
             {preview.unknown.length > 0 && (
               <p className="text-xs mt-3" style={{ color: '#fbbf24' }}>
-                Nahi samjha: {preview.unknown.join(', ')}. Isko manual add kar sakte ho.
+                Not recognised: {preview.unknown.join(', ')}. Add these manually.
               </p>
             )}
           </div>
@@ -196,7 +196,7 @@ export default function NutritionScreen({ theme, accent }) {
 
         {showCustom && (
           <div className="mt-4 grid grid-cols-3 gap-2">
-            <input placeholder="Naam" value={custom.name} onChange={(e) => setCustom({ ...custom, name: e.target.value })}
+            <input placeholder="Name" value={custom.name} onChange={(e) => setCustom({ ...custom, name: e.target.value })}
               className="col-span-3 p-3 rounded-xl border outline-none text-sm" style={field} />
             <input type="number" placeholder="kcal" value={custom.kcal} onChange={(e) => setCustom({ ...custom, kcal: e.target.value })}
               className="p-3 rounded-xl border outline-none text-sm" style={field} />
@@ -212,7 +212,7 @@ export default function NutritionScreen({ theme, accent }) {
       {entries.length > 0 && (
         <Card theme={theme}>
           <div className="flex items-center justify-between mb-3">
-            <p className="text-[10px] uppercase tracking-[0.25em]" style={{ color: theme.textSecondary }}>Aaj ka log</p>
+            <p className="text-[10px] uppercase tracking-[0.25em]" style={{ color: theme.textSecondary }}>Today's log</p>
             <button onClick={resetLog} className="text-[9px] uppercase tracking-widest opacity-60 hover:opacity-100"
               style={{ color: theme.textSecondary }}>Reset</button>
           </div>

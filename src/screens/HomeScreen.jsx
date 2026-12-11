@@ -108,7 +108,7 @@ export default function HomeScreen({ theme, accent, name, onNavigate }) {
         <div className="flex items-center gap-2 mb-3">
           <Beef size={16} style={{ color: accent }} />
           <span className="text-[10px] font-semibold uppercase tracking-[0.25em]" style={{ color: theme.textSecondary }}>
-            Aaj ka fuel
+            Today's fuel
           </span>
         </div>
         <div className="grid grid-cols-2 gap-4">
