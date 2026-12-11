@@ -1,16 +1,39 @@
-# React + Vite
+# siuBum
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Gym + nutrition + college tracker. Built with React + Vite, packaged for Android with Capacitor.
 
-Currently, two official plugins are available:
+## Download (Android)
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+**[⬇ Download the latest APK](https://github.com/animeshy071-web/SiuBUM/releases/latest/download/siuBum.apk)**
 
-## React Compiler
+1. Open the link on your Android phone and download `siuBum.apk`.
+2. Open the file. If Android asks, allow **Install unknown apps** for your browser or file manager.
+3. Open siuBum → **Body** tab → **Phone se count karo** → allow *Physical activity*.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+All releases: [Releases page](https://github.com/animeshy071-web/SiuBUM/releases)
 
-## Expanding the ESLint configuration
+## Features
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+- **Food:** calories + protein, type what you ate ("4 egg, 3 roti, 50g soya"), 27 Indian home foods
+- **Body:** all-day step counter (phone's hardware sensor, works with the app closed), weight/waist trend, sleep, streaks
+- **Workout:** muscle map, exercise queue, sets/reps/weight, rest timer, performance history
+- **Routine & College:** calendar tasks, lectures
+
+All data stays on your phone (localStorage). No account, no server.
+
+## Develop
+
+```bash
+npm install
+npm run dev            # web version at localhost:5173
+```
+
+Android build (needs Node 24, JDK 21, Android SDK):
+
+```bash
+npm run build
+npx cap sync android
+cd android && ./gradlew assembleDebug
+```
+
+Every push to `main` or `glow-up` builds the APK on GitHub Actions and publishes it as a new release.

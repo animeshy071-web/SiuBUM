@@ -1,17 +1,24 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
+import { Capacitor, registerPlugin } from '@capacitor/core';
 import { storage } from '../services/storage';
 import { dateKey } from '../services/goals';
 
-// Phone-accelerometer step counter.
-// Web limitation: browsers only deliver motion events while the app is open and
-// the screen is on, so this counts walks done with the app in the foreground.
-// Manual "+500" buttons cover the rest.
+// Two modes:
+//  • Android app  → phone's hardware step counter (StepCounterPlugin.java). It
+//    counts all day on a low-power chip, even with the app closed.
+//  • Browser      → accelerometer fallback that only counts while the app is open.
+// Manual +500/+1000 adds are kept separately and added on top in both modes.
 
-const LOG_KEY = 'siuStepLog'; // { 'YYYY-MM-DD': number }
+const LOG_KEY = 'siuStepLog';      // { 'YYYY-MM-DD': total shown }
+const MANUAL_KEY = 'siuStepManual'; // { 'YYYY-MM-DD': manual extra }
 const ON_KEY = 'siuStepsOn';
+
+const IS_NATIVE = Capacitor.isNativePlatform();
+const NativeSteps = IS_NATIVE ? registerPlugin('StepCounter') : null;
 
 const readLog = () => storage.getObject(LOG_KEY, {});
 const readToday = () => readLog()[dateKey()] || 0;
+const readManual = () => storage.getObject(MANUAL_KEY, {})[dateKey()] || 0;
 
 const writeToday = (value) => {
   const log = readLog();
@@ -19,21 +26,76 @@ const writeToday = (value) => {
   storage.setObject(LOG_KEY, log);
 };
 
-// Tuned for a phone in hand or pocket. Values are m/s² after removing gravity.
-const RISE = 1.25;      // signal must cross this to count as a step
-const FALL = 0.35;      // and drop back below this before the next one (hysteresis)
-const MIN_GAP = 280;    // ms; faster than ~3.5 steps/s is noise
-const MAX_GAP = 2000;   // ms; a pause longer than this starts a fresh walk
-const CONFIRM = 4;      // ignore stray bumps: a walk counts once 4 steps come in rhythm
+const addManualToday = (delta) => {
+  const m = storage.getObject(MANUAL_KEY, {});
+  m[dateKey()] = (m[dateKey()] || 0) + delta;
+  storage.setObject(MANUAL_KEY, m);
+};
+
+// Browser accelerometer tuning (m/s² after removing gravity)
+const RISE = 1.25, FALL = 0.35, MIN_GAP = 280, MAX_GAP = 2000, CONFIRM = 4;
 
 export function useStepCounter() {
   const [steps, setSteps] = useState(readToday);
   const [active, setActive] = useState(false);
   const [error, setError] = useState('');
-  const supported = typeof window !== 'undefined' && 'DeviceMotionEvent' in window;
+  const webSupported = typeof window !== 'undefined' && 'DeviceMotionEvent' in window;
+  const supported = IS_NATIVE || webSupported;
   const needsPermission =
-    supported && typeof window.DeviceMotionEvent.requestPermission === 'function';
+    !IS_NATIVE && webSupported && typeof window.DeviceMotionEvent.requestPermission === 'function';
 
+  // ─────────────────────────── Native (Android app) ───────────────────────────
+  const nativeToday = useRef(0);
+
+  const showNative = useCallback(() => {
+    const total = nativeToday.current + readManual();
+    writeToday(total);
+    setSteps(Math.max(0, total));
+  }, []);
+
+  const startNative = useCallback(async (ask) => {
+    try {
+      const info = await NativeSteps.isAvailable();
+      if (!info.available) {
+        setError('Is phone me step sensor nahi hai. Manual add use karo.');
+        return;
+      }
+      if (!info.granted) {
+        if (!ask) return;
+        const res = await NativeSteps.requestPermission();
+        if (!res.granted) {
+          setError('Physical activity permission nahi mili. Settings > Apps > siuBum > Permissions me allow karo.');
+          return;
+        }
+      }
+      await NativeSteps.start();
+      setActive(true);
+      setError('');
+      storage.setString(ON_KEY, '1');
+    } catch (e) {
+      setError(e?.message || 'Step sensor start nahi hua.');
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!IS_NATIVE) return;
+    let handle;
+    NativeSteps.addListener('steps', ({ today }) => {
+      nativeToday.current = today;
+      showNative();
+    }).then((h) => { handle = h; });
+
+    startNative(false); // eslint-disable-line react-hooks/set-state-in-effect -- async, sets state after await
+    // Plugin stops listening when the app is backgrounded; resume on return.
+    const onVisible = () => { if (document.visibilityState === 'visible') startNative(false); };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      handle?.remove();
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, [startNative, showNative]);
+
+  // ─────────────────────────── Browser fallback ───────────────────────────
   const s = useRef({
     baseline: 9.81, smooth: 0, above: false,
     lastStep: 0, pending: 0, gotEvent: false, day: dateKey(), count: readToday(),
@@ -44,41 +106,30 @@ export function useStepCounter() {
     if (!a || a.x == null) return;
     const st = s.current;
     st.gotEvent = true;
-
     const mag = Math.sqrt(a.x * a.x + a.y * a.y + a.z * a.z);
-    st.baseline = st.baseline * 0.92 + mag * 0.08;       // slow: tracks gravity
-    st.smooth = st.smooth * 0.55 + (mag - st.baseline) * 0.45; // fast: the bounce
-
+    st.baseline = st.baseline * 0.92 + mag * 0.08;
+    st.smooth = st.smooth * 0.55 + (mag - st.baseline) * 0.45;
     const now = e.timeStamp || performance.now();
     if (!st.above && st.smooth > RISE) {
       st.above = true;
       const gap = now - st.lastStep;
       if (gap < MIN_GAP) return;
       st.lastStep = now;
-      if (gap > MAX_GAP) {
-        st.pending = 1; // new walk, wait for rhythm
-      } else if (st.pending > 0 && st.pending < CONFIRM - 1) {
-        st.pending += 1;
-      } else if (st.pending === CONFIRM - 1) {
-        st.count += CONFIRM; // rhythm confirmed, credit the held steps
-        st.pending = 0;
-      } else {
-        st.count += 1;
-      }
+      if (gap > MAX_GAP) st.pending = 1;
+      else if (st.pending > 0 && st.pending < CONFIRM - 1) st.pending += 1;
+      else if (st.pending === CONFIRM - 1) { st.count += CONFIRM; st.pending = 0; }
+      else st.count += 1;
     } else if (st.above && st.smooth < FALL) {
       st.above = false;
     }
   }, []);
 
-  // Flush the ref counter to state + storage once a second (not on every event).
   useEffect(() => {
+    if (IS_NATIVE) return;
     const id = setInterval(() => {
       const st = s.current;
       const today = dateKey();
-      if (today !== st.day) {
-        st.day = today;
-        st.count = readToday();
-      }
+      if (today !== st.day) { st.day = today; st.count = readToday(); }
       setSteps((prev) => {
         if (prev === st.count) return prev;
         writeToday(st.count);
@@ -88,25 +139,37 @@ export function useStepCounter() {
     return () => clearInterval(id);
   }, []);
 
-  const stop = useCallback(() => {
-    window.removeEventListener('devicemotion', onMotion);
+  useEffect(() => {
+    if (IS_NATIVE) return;
+    if (storage.getString(ON_KEY, '0') === '1' && webSupported && !needsPermission) {
+      window.addEventListener('devicemotion', onMotion);
+      setActive(true); // eslint-disable-line react-hooks/set-state-in-effect
+    }
+    return () => window.removeEventListener('devicemotion', onMotion);
+  }, [webSupported, needsPermission, onMotion]);
+
+  // ─────────────────────────── Public API ───────────────────────────
+  const stop = useCallback(async () => {
+    if (IS_NATIVE) {
+      await NativeSteps.stop();
+    } else {
+      window.removeEventListener('devicemotion', onMotion);
+    }
     setActive(false);
     storage.setString(ON_KEY, '0');
   }, [onMotion]);
 
   const start = useCallback(async () => {
     setError('');
-    if (!supported) {
+    if (IS_NATIVE) return startNative(true);
+    if (!webSupported) {
       setError('Is device/browser me motion sensor nahi hai. Phone pe kholo.');
       return;
     }
     try {
       if (needsPermission) {
         const res = await window.DeviceMotionEvent.requestPermission();
-        if (res !== 'granted') {
-          setError('Motion permission nahi mili.');
-          return;
-        }
+        if (res !== 'granted') { setError('Motion permission nahi mili.'); return; }
       }
     } catch {
       setError('Motion permission nahi mili.');
@@ -116,7 +179,6 @@ export function useStepCounter() {
     window.addEventListener('devicemotion', onMotion);
     setActive(true);
     storage.setString(ON_KEY, '1');
-    // Laptops expose the API but never fire events; detect that.
     setTimeout(() => {
       if (!s.current.gotEvent) {
         window.removeEventListener('devicemotion', onMotion);
@@ -125,25 +187,21 @@ export function useStepCounter() {
         setError('Sensor se data nahi aa raha. Ye phone pe hi chalega (laptop pe nahi).');
       }
     }, 3000);
-  }, [supported, needsPermission, onMotion]);
-
-  // Resume automatically where no permission prompt is needed (Android).
-  useEffect(() => {
-    if (storage.getString(ON_KEY, '0') === '1' && supported && !needsPermission) {
-      window.addEventListener('devicemotion', onMotion);
-      setActive(true); // eslint-disable-line react-hooks/set-state-in-effect
-    }
-    return () => window.removeEventListener('devicemotion', onMotion);
-  }, [supported, needsPermission, onMotion]);
+  }, [webSupported, needsPermission, onMotion, startNative]);
 
   const addManual = useCallback((delta) => {
+    if (IS_NATIVE) {
+      addManualToday(delta);
+      showNative();
+      return;
+    }
     const st = s.current;
     st.count = Math.max(0, st.count + delta);
     writeToday(st.count);
     setSteps(st.count);
-  }, []);
+  }, [showNative]);
 
-  return { steps, active, supported, error, start, stop, addManual };
+  return { steps, active, supported, native: IS_NATIVE, error, start, stop, addManual };
 }
 
 export const getStepLog = readLog;

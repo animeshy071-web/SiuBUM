@@ -61,7 +61,7 @@ const streak = (check) => {
 export default function BodyScreen({ theme, accent, stepCounter }) {
   const goals = getGoals();
   const sk = dateKey();
-  const { steps, active, supported, error, start, stop, addManual } = stepCounter;
+  const { steps, active, supported, native, error, start, stop, addManual } = stepCounter;
 
   // ── Sleep (kept in the shared habits store) ─────────────────────────
   const [allHabits, setAllHabits] = useState(() => storage.getObject('siuRoutineHabits', {}));
@@ -159,8 +159,9 @@ export default function BodyScreen({ theme, accent, stepCounter }) {
         </div>
         {error && <p className="text-xs mt-3" style={{ color: '#fbbf24' }}>{error}</p>}
         <p className="text-[10px] mt-3 leading-relaxed" style={{ color: theme.textSecondary }}>
-          Web app hai, isliye count tabhi hota hai jab app khula ho aur screen on ho. Baaki walk ke steps
-          phone ke Google Fit / Samsung Health se dekh ke manual add kar do.
+          {native
+            ? 'Phone ka step sensor din bhar ginta hai, app band ho tab bhi. Ek baar "Phone se count karo" dabao aur permission allow karo.'
+            : 'Browser me count tabhi hota hai jab app khula ho aur screen on ho. Pura din count ke liye Android app install karo.'}
         </p>
       </Card>
 
