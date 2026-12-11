@@ -26,35 +26,33 @@ export function useActiveWorkout(workoutSession, sessionConfig, onFinish) {
   const [restRemaining, setRestRemaining] = useState(0);
   const [showHistory, setShowHistory] = useState(false);
 
+  const resting = restRemaining > 0;
   useEffect(() => {
-    if (restRemaining <= 0) return;
+    if (!resting) return;
     const timer = setInterval(() => {
-      setRestRemaining(prev => prev - 1);
+      setRestRemaining(prev => Math.max(0, prev - 1));
     }, 1000);
     return () => clearInterval(timer);
-  }, [restRemaining]);
+  }, [resting]);
 
+  // Immutable updates: the old version mutated nested set objects inside the
+  // state updater, so React StrictMode's double-invoke flipped "done" twice
+  // (tap did nothing) and the rest timer was started from inside the updater.
   const toggleSet = (setIndex) => {
-    setExercises(prev => {
-      const copy = [...prev];
-      const activeSet = copy[currentExIndex].setsData[setIndex];
-      const wasDone = activeSet.done;
-      activeSet.done = !wasDone;
-
-      if (!wasDone && setIndex < copy[currentExIndex].setsData.length - 1) {
-        setRestRemaining(restTime);
-      }
-
-      return copy;
-    });
+    const ex = exercises[currentExIndex];
+    const wasDone = ex.setsData[setIndex].done;
+    setExercises(prev => prev.map((e, i) => i !== currentExIndex ? e : {
+      ...e,
+      setsData: e.setsData.map((st, j) => j === setIndex ? { ...st, done: !wasDone } : st),
+    }));
+    if (!wasDone && setIndex < ex.setsData.length - 1) setRestRemaining(restTime);
   };
 
   const updateSet = (setIndex, field, value) => {
-    setExercises(prev => {
-      const copy = [...prev];
-      copy[currentExIndex].setsData[setIndex][field] = value;
-      return copy;
-    });
+    setExercises(prev => prev.map((e, i) => i !== currentExIndex ? e : {
+      ...e,
+      setsData: e.setsData.map((st, j) => j === setIndex ? { ...st, [field]: value } : st),
+    }));
   };
 
   const handleNext = () => {

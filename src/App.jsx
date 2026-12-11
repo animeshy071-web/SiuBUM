@@ -1,5 +1,5 @@
-import React, { useState, useEffect, useCallback } from 'react';
-import { Activity, Calendar, Check, Dumbbell, Flame, Home, User, Zap, Menu, UtensilsCrossed, GraduationCap } from 'lucide-react';
+import React, { useState } from 'react';
+import { Activity, Calendar, Check, Dumbbell, Home, User, Menu, UtensilsCrossed, GraduationCap, Footprints } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import BodyMap, { ALL_MUSCLES, EQUIPMENT_OPTIONS } from './components/BodyMap';
 import WorkoutScreen from './screens/WorkoutScreen';
@@ -7,7 +7,8 @@ import GymSetupScreen from './screens/GymSetupScreen';
 import RoutineScreen from './screens/RoutineScreen';
 import HomeScreen from './screens/HomeScreen';
 import NutritionScreen from './screens/NutritionScreen';
-import HabitsScreen from './screens/HabitsScreen';
+import BodyScreen from './screens/BodyScreen';
+import { useStepCounter } from './hooks/useStepCounter';
 import CollegeScreen from './screens/CollegeScreen';
 import HamburgerMenu from './components/HamburgerMenu';
 import { useUserSession } from './hooks/useUserSession';
@@ -17,6 +18,18 @@ import { useWorkoutSession } from './hooks/useWorkoutSession';
 // CENTRALIZED THEME CONFIGURATION
 // ─────────────────────────────────────────────────────────────────────────────
 const THEMES = {
+  forge: {
+    label: 'Forge',
+    background: '#0c0b0a',
+    surface: '#161412',
+    primary: '#ff5a1f',
+    secondary: '#c2410c',
+    bodyFill: '#1f1b18',
+    muscleFill: '#2a2420',
+    textPrimary: '#f5efe6',
+    textSecondary: 'rgba(245,239,230,0.52)',
+    progressBar: '#ff5a1f',
+  },
   ben10: {
     label: 'Ben 10',
     background: '#050a03',
@@ -79,7 +92,7 @@ function LoginScreen({ onLogin, theme, accent, activeTheme, onThemeChange }) {
     >
       <div className="text-center mb-14">
         <h1
-          className="text-8xl font-semibold italic tracking-tight uppercase leading-none mb-2"
+          className="text-8xl uppercase leading-none mb-2"
           style={{ color: accent, textShadow: `0 0 60px ${accent}55` }}
         >
           siuBum
@@ -158,8 +171,10 @@ function LoginScreen({ onLogin, theme, accent, activeTheme, onThemeChange }) {
 
 // ─── Main App ─────────────────────────────────────────────────────────────────
 export default function App() {
-  const { activeTheme, setActiveTheme, user, name, isLoggedIn, handleLogin } = useUserSession();
-  const theme = THEMES[activeTheme] ?? THEMES.ben10;
+  const { activeTheme, setActiveTheme, name, isLoggedIn, handleLogin } = useUserSession();
+  // Lives at app level so counting continues while you switch tabs.
+  const stepCounter = useStepCounter();
+  const theme = THEMES[activeTheme] ?? THEMES.forge;
   const accent = theme.primary;
 
   const {
@@ -177,8 +192,8 @@ export default function App() {
 
   return (
     <div
-      className="min-h-screen transition-colors duration-700 overflow-x-hidden"
-      style={{ background: theme.background, color: theme.textPrimary }}
+      className="app-root min-h-screen transition-colors duration-700 overflow-x-hidden"
+      style={{ background: theme.background, color: theme.textPrimary, "--accent": accent }}
     >
       <AnimatePresence mode="wait">
 
@@ -197,14 +212,14 @@ export default function App() {
 
 
         {/* ━━━━━━━━━━━━━━ WORKOUT TAB — Muscle Map + Equipment ━━━━━━━━━━━━━━ */}
-        {isLoggedIn && !isWorkoutActive && currentTab === 'workout' && (
+        {isLoggedIn && !isWorkoutActive && !gymSetup && currentTab === 'workout' && (
           <motion.div
             key="workout-tab"
             variants={pageVariants}
             initial="initial"
             animate="animate"
             exit="exit"
-            className="min-h-screen p-6 pb-28 max-w-5xl mx-auto"
+            className="min-h-screen p-6 pt-20 pb-28 max-w-5xl mx-auto"
           >
             {/* ── Header ── */}
             <div className="flex justify-between items-center mb-8 mt-4">
@@ -317,7 +332,7 @@ export default function App() {
                 style={{ background: theme.surface, borderColor: accent }}
               >
                 <div>
-                  <h3 className="text-xl font-bold italic mb-1 text-white">Workout Queue</h3>
+                  <h3 className="text-xl font-bold mb-1" style={{ color: theme.textPrimary }}>Workout Queue</h3>
                   <p className="text-xs font-semibold uppercase tracking-widest" style={{ color: theme.textSecondary }}>
                     {workoutSession.length} Exercise{workoutSession.length > 1 ? 's' : ''} Selected
                   </p>
@@ -338,7 +353,7 @@ export default function App() {
         )}
 
         {/* ━━━━━━━━━━━━━━ HOME SCREEN (DASHBOARD) ━━━━━━━━━━━━━━ */}
-        {isLoggedIn && !isWorkoutActive && currentTab === 'home' && (
+        {isLoggedIn && !isWorkoutActive && !gymSetup && currentTab === 'home' && (
           <HomeScreen
             key="home-screen"
             theme={theme}
@@ -349,7 +364,7 @@ export default function App() {
         )}
 
         {/* ━━━━━━━━━━━━━━ NUTRITION SCREEN ━━━━━━━━━━━━━━ */}
-        {isLoggedIn && !isWorkoutActive && currentTab === 'nutrition' && (
+        {isLoggedIn && !isWorkoutActive && !gymSetup && currentTab === 'nutrition' && (
           <NutritionScreen
             key="nutrition-screen"
             theme={theme}
@@ -357,8 +372,18 @@ export default function App() {
           />
         )}
 
+        {/* ━━━━━━━━━━━━━━ BODY SCREEN (steps, weight, streaks) ━━━━━━━━━━━━━━ */}
+        {isLoggedIn && !isWorkoutActive && !gymSetup && currentTab === 'body' && (
+          <BodyScreen
+            key="body-screen"
+            theme={theme}
+            accent={accent}
+            stepCounter={stepCounter}
+          />
+        )}
+
         {/* ━━━━━━━━━━━━━━ ROUTINE SCREEN ━━━━━━━━━━━━━━ */}
-        {isLoggedIn && !isWorkoutActive && currentTab === 'routine' && (
+        {isLoggedIn && !isWorkoutActive && !gymSetup && currentTab === 'routine' && (
           <RoutineScreen
             key="routine-screen"
             theme={theme}
@@ -367,7 +392,7 @@ export default function App() {
         )}
 
         {/* ━━━━━━━━━━━━━━ COLLEGE SCREEN ━━━━━━━━━━━━━━ */}
-        {isLoggedIn && !isWorkoutActive && currentTab === 'college' && (
+        {isLoggedIn && !isWorkoutActive && !gymSetup && currentTab === 'college' && (
           <CollegeScreen
             key="college-screen"
             theme={theme}
@@ -446,7 +471,8 @@ export default function App() {
             {[
               { key: 'home', label: 'Home', icon: Home },
               { key: 'workout', label: 'Workout', icon: Dumbbell },
-              { key: 'nutrition', label: 'Nutrition', icon: UtensilsCrossed },
+              { key: 'nutrition', label: 'Food', icon: UtensilsCrossed },
+              { key: 'body', label: 'Body', icon: Footprints },
               { key: 'routine', label: 'Routine', icon: Calendar },
               { key: 'college', label: 'College', icon: GraduationCap },
             ].map(tab => {

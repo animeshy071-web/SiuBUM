@@ -1,9 +1,10 @@
 import { useState, useCallback, useEffect } from 'react';
 import { storage } from '../services/storage';
+import { dateKey } from '../services/goals';
 
 export function useWorkoutSession() {
   const [selectedMuscle, setSelectedMuscle] = useState(() => storage.getString('siuMuscle', 'Chest'));
-  const [selectedEquipment, setSelectedEquipment] = useState(() => storage.getString('siuEquip', null));
+  const [selectedEquipment, setSelectedEquipment] = useState(() => storage.getString('siuEquip', '') || null);
   const [customExercises, setCustomExercises] = useState(() => storage.getObject('siuCustomEx', []));
 
   // ── Workout Session State ──────────────────────────────────────────────
@@ -26,7 +27,8 @@ export function useWorkoutSession() {
     setCustomExercises(prev => prev.filter(x => !(x.name === ex.name && x.muscle === ex.muscle && x.equipment === ex.equipment))), []);
 
   const handleAddToWorkout = useCallback((ex) => {
-    setWorkoutSession(prev => [...prev, ex]);
+    // same exercise twice in the queue made duplicate cards
+    setWorkoutSession(prev => prev.some(x => x.name === ex.name) ? prev : [...prev, ex]);
   }, []);
 
   const startWorkout = () => {
@@ -44,6 +46,12 @@ export function useWorkoutSession() {
   };
 
   const finishWorkout = () => {
+    // Record the finished session so the workout streak counts real workouts,
+    // not just ones planned in the calendar.
+    const done = storage.getObject('siuWorkoutDone', {});
+    const k = dateKey();
+    done[k] = [...new Set([...(done[k] || []), ...workoutSession.map(ex => ex.name)])];
+    storage.setObject('siuWorkoutDone', done);
     setIsWorkoutActive(false);
     setSessionConfig(null);
     setWorkoutSession([]);

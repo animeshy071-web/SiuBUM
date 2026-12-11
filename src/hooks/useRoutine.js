@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { storage } from '../services/storage';
+import { getGoals } from '../services/goals';
 
 const getTodayKey = () => {
   const d = new Date();
@@ -8,12 +9,7 @@ const getTodayKey = () => {
 
 export function useRoutine() {
   const [allHabits, setAllHabits] = useState(() => storage.getObject('siuRoutineHabits', {}));
-  const [habitGoals, setHabitGoals] = useState(() => storage.getObject('siuHabitGoals', {
-    water: 8,
-    protein: 150,
-    steps: 10000,
-    sleep: 7,
-  }));
+  const [habitGoals, setHabitGoals] = useState(() => getGoals());
 
   const todayKey = getTodayKey();
   const currentHabits = allHabits[todayKey] || { water: 0, protein: 0, steps: 0, sleep: 0 };
