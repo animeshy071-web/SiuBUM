@@ -181,7 +181,7 @@ export default function CollegeScreen({ theme, accent }) {
       initial="initial"
       animate="animate"
       exit="exit"
-      className="min-h-screen p-6 pb-28 max-w-5xl mx-auto"
+      className="min-h-screen p-6 pt-20 pb-28 max-w-5xl mx-auto"
     >
       {/* ── Page Title ── */}
       <div className="mb-6 mt-4">

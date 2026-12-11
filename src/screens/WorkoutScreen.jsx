@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Check, Clock, Trophy, ChevronDown, ChevronUp } from 'lucide-react';
 import { useActiveWorkout } from '../hooks/useActiveWorkout';

@@ -2,11 +2,11 @@ import { useState, useEffect } from 'react';
 import { storage } from '../services/storage';
 
 export function useUserSession() {
-  const [activeTheme, setActiveTheme] = useState(() => storage.getString('siuTheme', 'ben10'));
+  const [activeTheme, setActiveTheme] = useState(() => storage.getString('siuThemeV2', 'forge'));
   const [user, setUser] = useState(() => storage.getObject('siuUser'));
 
   // Sync to storage
-  useEffect(() => { storage.setString('siuTheme', activeTheme); }, [activeTheme]);
+  useEffect(() => { storage.setString('siuThemeV2', activeTheme); }, [activeTheme]);
 
   const handleLogin = (userData) => {
     storage.setObject('siuUser', userData);

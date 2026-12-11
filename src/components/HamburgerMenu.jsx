@@ -1,13 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, Palette, Target, Droplets, Beef, Footprints, Moon } from 'lucide-react';
+import { X, Palette, Target, Droplets, Beef, Footprints, Moon, Flame } from 'lucide-react';
 
-import { storage } from '../services/storage';
 
-const lsGet = (key, fallback = null) => storage.getObject(key, fallback);
-const lsSet = (key, val) => storage.setObject(key, val);
-
-const DEFAULT_GOALS = { water: 8, protein: 150, steps: 10000, sleep: 7 };
+import { DEFAULT_GOALS, getGoals, saveGoals as persistGoals } from '../services/goals';
 
 export default function HamburgerMenu({
   isOpen,
@@ -19,16 +15,17 @@ export default function HamburgerMenu({
   onThemeChange,
 }) {
   // ── Habit Goals state ─────────────────────────────────────────────────
-  const [habitGoals, setHabitGoals] = useState(() => lsGet('siuHabitGoals', DEFAULT_GOALS));
+  const [habitGoals, setHabitGoals] = useState(getGoals);
   const [editingGoals, setEditingGoals] = useState(habitGoals);
   const [showGoalEditor, setShowGoalEditor] = useState(false);
 
-  useEffect(() => { lsSet('siuHabitGoals', habitGoals); }, [habitGoals]);
+  useEffect(() => { persistGoals(habitGoals); }, [habitGoals]);
 
   const saveGoals = () => {
     const sanitized = {
       water: Math.max(1, Number(editingGoals.water) || DEFAULT_GOALS.water),
       protein: Math.max(1, Number(editingGoals.protein) || DEFAULT_GOALS.protein),
+      calories: Math.max(800, Number(editingGoals.calories) || DEFAULT_GOALS.calories),
       steps: Math.max(1, Number(editingGoals.steps) || DEFAULT_GOALS.steps),
       sleep: Math.max(0.5, Number(editingGoals.sleep) || DEFAULT_GOALS.sleep),
     };
@@ -38,13 +35,15 @@ export default function HamburgerMenu({
   };
 
   const THEME_NAMES = {
+    forge: { name: 'Forge', desc: 'Iron + Ember (default)' },
     ben10: { name: 'Ben10', desc: 'Black + Green' },
-    moonknight: { name: 'MoonKnight', desc: 'Grey + White + Yellow' },
-    berserk: { name: 'Berserk', desc: 'Dark Grey + Red' },
+    moonknight: { name: 'MoonKnight', desc: 'Night + Violet' },
+    berserk: { name: 'Berserk', desc: 'Char + Orange' },
   };
 
   const GOAL_FIELDS = [
     { key: 'water', label: 'Water (glasses)', icon: Droplets, color: '#38bdf8' },
+    { key: 'calories', label: 'Calories (kcal)', icon: Flame, color: '#f87171' },
     { key: 'protein', label: 'Protein (g)', icon: Beef, color: '#f97316' },
     { key: 'steps', label: 'Steps', icon: Footprints, color: '#4ade80' },
     { key: 'sleep', label: 'Sleep (hrs)', icon: Moon, color: '#a78bfa' },

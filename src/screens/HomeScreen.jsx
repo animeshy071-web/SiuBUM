@@ -1,6 +1,6 @@
 import React from 'react';
 import { motion } from 'framer-motion';
-import { Dumbbell, Beef, CheckCircle2, GraduationCap } from 'lucide-react';
+import { Dumbbell, Beef, CheckCircle2, GraduationCap, Footprints } from 'lucide-react';
 
 const pageVariants = {
   initial: { opacity: 0, y: 24 },
@@ -9,6 +9,9 @@ const pageVariants = {
 };
 
 import { storage } from '../services/storage';
+import { getGoals } from '../services/goals';
+import { loadTodayEntries, totalsOf } from '../services/foodLog';
+import { getTodaySteps } from '../hooks/useStepCounter';
 
 const lsGet = (key, fallback = null) => storage.getObject(key, fallback);
 
@@ -42,8 +45,13 @@ export default function HomeScreen({ theme, accent, name, onNavigate }) {
   const allWorkouts = lsGet('siuRoutineWorkout', {});
   const todayWorkout = allWorkouts[tk] || null;
 
-  const proteinTotal = parseInt(storage.getString('siuProteinTotal', '0'));
-  const habitGoals = lsGet('siuHabitGoals', { water: 8, protein: 150, steps: 10000, sleep: 7 });
+  // Totals come from today's food log, so they reset at midnight
+  // (the old siuProteinTotal counter never reset).
+  const todayTotals = totalsOf(loadTodayEntries());
+  const proteinTotal = Math.round(todayTotals.protein);
+  const kcalTotal = Math.round(todayTotals.kcal);
+  const habitGoals = getGoals();
+  const stepsToday = getTodaySteps();
 
   const lectures = lsGet('siuCollegeLectures', []);
   const todayDayName = DAY_NAMES[new Date().getDay()];
@@ -54,7 +62,6 @@ export default function HomeScreen({ theme, accent, name, onNavigate }) {
     .sort((a, b) => a.startTime.localeCompare(b.startTime))
     .find(l => l.startTime > nowTimeStr) || null;
 
-  const proteinPct = Math.min((proteinTotal / habitGoals.protein) * 100, 100);
 
   return (
     <motion.div
@@ -63,7 +70,7 @@ export default function HomeScreen({ theme, accent, name, onNavigate }) {
       initial="initial"
       animate="animate"
       exit="exit"
-      className="min-h-screen p-6 pb-28 max-w-5xl mx-auto"
+      className="min-h-screen p-6 pt-20 pb-28 max-w-5xl mx-auto"
     >
       {/* ── Header ── */}
       <div className="mb-8 mt-4">
@@ -96,30 +103,47 @@ export default function HomeScreen({ theme, accent, name, onNavigate }) {
         )}
       </Card>
 
-      {/* ── Protein Progress ── */}
+      {/* ── Fuel: calories + protein ── */}
       <Card theme={theme} onClick={() => onNavigate('nutrition')}>
         <div className="flex items-center gap-2 mb-3">
           <Beef size={16} style={{ color: accent }} />
           <span className="text-[10px] font-semibold uppercase tracking-[0.25em]" style={{ color: theme.textSecondary }}>
-            Protein Progress
+            Aaj ka fuel
           </span>
         </div>
-        <div className="flex items-end justify-between mb-2">
-          <p className="text-2xl font-semibold italic" style={{ color: theme.textPrimary }}>
-            {proteinTotal}g
-            <span className="text-sm font-normal" style={{ color: theme.textSecondary }}> / {habitGoals.protein}g</span>
+        <div className="grid grid-cols-2 gap-4">
+          {[
+            { label: 'kcal', value: kcalTotal, goal: habitGoals.calories, warnOver: true },
+            { label: 'protein g', value: proteinTotal, goal: habitGoals.protein, warnOver: false },
+          ].map((m) => {
+            const pct = Math.min((m.value / m.goal) * 100, 100);
+            const over = m.warnOver && m.value > m.goal;
+            return (
+              <div key={m.label}>
+                <p className="text-3xl" style={{ color: theme.textPrimary }}>
+                  {m.value}
+                  <span className="text-xs ml-1" style={{ color: theme.textSecondary }}>/ {m.goal} {m.label}</span>
+                </p>
+                <div className="w-full h-1.5 mt-2 overflow-hidden" style={{ background: `${theme.textPrimary}12` }}>
+                  <div className="h-full transition-all" style={{ width: `${pct}%`, background: over ? '#f87171' : theme.progressBar }} />
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </Card>
+
+      {/* ── Steps ── */}
+      <Card theme={theme} onClick={() => onNavigate('body')}>
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <Footprints size={16} style={{ color: '#4ade80' }} />
+            <span className="text-[10px] font-semibold uppercase tracking-[0.25em]" style={{ color: theme.textSecondary }}>Steps</span>
+          </div>
+          <p className="text-2xl" style={{ color: stepsToday >= habitGoals.steps ? accent : theme.textPrimary }}>
+            {stepsToday.toLocaleString('en-IN')}
+            <span className="text-xs ml-1" style={{ color: theme.textSecondary }}>/ {habitGoals.steps.toLocaleString('en-IN')}</span>
           </p>
-          <span className="text-xs font-medium" style={{ color: proteinPct >= 100 ? accent : theme.textSecondary }}>
-            {Math.round(proteinPct)}%
-          </span>
-        </div>
-        <div className="w-full h-2 rounded-full overflow-hidden" style={{ background: `${theme.textPrimary}10` }}>
-          <motion.div
-            animate={{ width: `${proteinPct}%` }}
-            transition={{ duration: 0.6, ease: 'easeOut' }}
-            className="h-full rounded-full"
-            style={{ background: theme.progressBar }}
-          />
         </div>
       </Card>
 

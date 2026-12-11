@@ -1,7 +1,8 @@
-import React, { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { Beef, Droplets, Flame } from 'lucide-react';
+import React, { useState } from 'react';
+import { motion } from 'framer-motion';
+import { Droplets, X, Plus, Wand2 } from 'lucide-react';
 import { useNutrition } from '../hooks/useNutrition';
+import { parseFoodText } from '../services/foodParse';
 
 const pageVariants = {
   initial: { opacity: 0, y: 24 },
@@ -13,28 +14,80 @@ function Card({ children, className = '', theme }) {
   return (
     <div
       className={`rounded-[2rem] p-5 border mb-4 ${className}`}
-      style={{ background: theme.surface, borderColor: `${theme.textPrimary}08` }}
+      style={{ background: theme.surface, borderColor: `${theme.textPrimary}12` }}
     >
       {children}
     </div>
   );
 }
 
+function Meter({ label, value, goal, unit, pct, theme, accent }) {
+  const over = value > goal;
+  return (
+    <div className="flex-1">
+      <p className="text-[10px] uppercase tracking-[0.25em] mb-1" style={{ color: theme.textSecondary }}>{label}</p>
+      <p className="text-5xl leading-none" style={{ color: theme.textPrimary }}>
+        {value}
+        <span className="text-sm font-normal ml-1" style={{ color: theme.textSecondary }}>/ {goal}{unit}</span>
+      </p>
+      <div className="w-full h-1.5 mt-3 overflow-hidden" style={{ background: `${theme.textPrimary}12` }}>
+        <motion.div
+          animate={{ width: `${pct}%` }}
+          transition={{ duration: 0.6, ease: 'easeOut' }}
+          className="h-full"
+          style={{ background: over && unit === ' kcal' ? '#f87171' : accent }}
+        />
+      </div>
+    </div>
+  );
+}
+
 export default function NutritionScreen({ theme, accent }) {
   const {
-    dailyProteinTotal,
-    foodEntries,
-    selectedFoodId,
-    setSelectedFoodId,
-    handleAddFood,
-    handleResetFood,
-    updateWater,
-    waterVal,
-    waterPct,
-    proteinPct,
-    habitGoals,
-    FOODS_DB,
+    entries, addFood, addCustom, removeEntry, resetLog,
+    updateWater, waterVal, waterPct,
+    proteinTotal, kcalTotal, proteinPct, kcalPct,
+    habitGoals, FOODS_DB,
   } = useNutrition();
+
+  const [text, setText] = useState('');
+  const [preview, setPreview] = useState(null);
+  const [showCustom, setShowCustom] = useState(false);
+  const [custom, setCustom] = useState({ name: '', kcal: '', protein: '' });
+
+  const field = {
+    background: `${theme.background}80`,
+    borderColor: `${theme.textPrimary}18`,
+    color: theme.textPrimary,
+  };
+
+  const understand = () => {
+    if (!text.trim()) return;
+    setPreview(parseFoodText(text));
+  };
+
+  const confirmPreview = () => {
+    preview.items.forEach((it) => addFood(it.foodId, it.qty));
+    setPreview(null);
+    setText('');
+  };
+
+  const dropPreviewItem = (i) =>
+    setPreview((p) => ({ ...p, items: p.items.filter((_, idx) => idx !== i) }));
+
+  const previewTotals = preview
+    ? preview.items.reduce((a, it) => ({ kcal: a.kcal + it.kcal, protein: a.protein + it.protein }), { kcal: 0, protein: 0 })
+    : null;
+
+  const submitCustom = () => {
+    if (!custom.kcal && !custom.protein) return;
+    addCustom(custom);
+    setCustom({ name: '', kcal: '', protein: '' });
+    setShowCustom(false);
+  };
+
+  const quick = FOODS_DB.slice(0, 14);
+  const leftKcal = habitGoals.calories - kcalTotal;
 
   return (
     <motion.div
@@ -43,161 +96,162 @@ export default function NutritionScreen({ theme, accent }) {
       initial="initial"
       animate="animate"
       exit="exit"
-      className="min-h-screen p-6 pb-28 max-w-5xl mx-auto"
+      className="min-h-screen p-6 pt-20 pb-28 max-w-5xl mx-auto"
     >
-      {/* ── Page Title ── */}
-      <div className="mb-6 mt-4">
-        <p className="text-[10px] font-normal uppercase tracking-[0.35em] mb-1"
-          style={{ color: theme.textSecondary }}>Fuel Up</p>
-        <h2 className="text-4xl font-semibold italic tracking-tight uppercase leading-none"
-          style={{ color: theme.textPrimary }}>Nutrition</h2>
+      <div className="mb-6">
+        <p className="text-[10px] uppercase tracking-[0.35em] mb-1" style={{ color: theme.textSecondary }}>Fuel Up</p>
+        <h2 className="text-5xl uppercase leading-none" style={{ color: theme.textPrimary }}>Nutrition</h2>
       </div>
 
-      {/* ━━━━ PROTEIN TRACKER ━━━━ */}
+      {/* ── Meters ── */}
       <Card theme={theme}>
-        <div className="flex flex-col md:flex-row gap-8 items-start mb-6">
-          {/* Left side: Stats & Progress */}
-          <div className="flex-1 w-full">
-            <div className="flex justify-between items-end mb-4">
-              <div>
-                <p className="text-[10px] font-normal uppercase tracking-widest mb-1"
-                  style={{ color: theme.textSecondary }}>Daily Protein Goal</p>
-                <h4 className="text-4xl font-semibold italic" style={{ color: theme.textPrimary }}>
-                  {dailyProteinTotal}g{' '}
-                  <span className="text-sm font-normal" style={{ color: theme.textSecondary }}>
-                    / {habitGoals.protein}g
-                  </span>
-                </h4>
-              </div>
-              <Flame size={22} style={{ color: accent }} />
-            </div>
-            {/* Progress bar */}
-            <div className="w-full h-2 rounded-full overflow-hidden"
-              style={{ background: `${theme.textPrimary}10` }}>
-              <motion.div
-                animate={{ width: `${proteinPct}%` }}
-                transition={{ duration: 0.6, ease: 'easeOut' }}
-                className="h-full rounded-full"
-                style={{ background: theme.progressBar }}
-              />
-            </div>
-          </div>
-
-          {/* Right side: Add Food Form */}
-          <div className="flex-1 w-full flex flex-col gap-3">
-            <p className="text-[10px] font-normal uppercase tracking-widest" style={{ color: theme.textSecondary }}>
-              Log Food
-            </p>
-            <div className="flex gap-3">
-              <select
-                value={selectedFoodId}
-                onChange={(e) => setSelectedFoodId(e.target.value)}
-                className="flex-1 p-4 rounded-[1.5rem] outline-none text-sm border font-medium transition-all"
-                style={{ background: `${theme.background}60`, borderColor: `${theme.textPrimary}15`, color: theme.textPrimary }}
-              >
-                <option value="" disabled>Select food item...</option>
-                {FOODS_DB.map(f => (
-                  <option key={f.id} value={f.id}>
-                    {f.name} (+{f.protein}g)
-                  </option>
-                ))}
-              </select>
-              <button
-                onClick={handleAddFood}
-                disabled={!selectedFoodId}
-                className="px-6 rounded-[1.5rem] font-bold uppercase tracking-widest text-xs transition-all active:scale-95 disabled:opacity-50"
-                style={{ background: accent, color: theme.background }}
-              >
-                Add
-              </button>
-            </div>
-            <button
-              onClick={handleResetFood}
-              className="self-end text-[9px] uppercase tracking-widest px-3 py-1 opacity-60 hover:opacity-100 transition-opacity"
-              style={{ color: theme.textSecondary }}
-            >
-              Reset Log
-            </button>
-          </div>
+        <div className="flex gap-6">
+          <Meter label="Calories" value={kcalTotal} goal={habitGoals.calories} unit=" kcal" pct={kcalPct} theme={theme} accent={accent} />
+          <Meter label="Protein" value={proteinTotal} goal={habitGoals.protein} unit="g" pct={proteinPct} theme={theme} accent={accent} />
         </div>
+        <p className="text-xs mt-4" style={{ color: leftKcal < 0 ? '#f87171' : theme.textSecondary }}>
+          {leftKcal >= 0 ? `${leftKcal} kcal bache hain aaj ke liye` : `${Math.abs(leftKcal)} kcal limit se upar`}
+        </p>
+      </Card>
 
-        {/* Food Entries List */}
-        {foodEntries.length > 0 && (
-          <div className="pt-5 border-t" style={{ borderColor: `${theme.textPrimary}08` }}>
-            <p className="text-[10px] font-normal uppercase tracking-widest mb-3" style={{ color: theme.textSecondary }}>
-              Consumed Today
-            </p>
-            <div className="flex flex-wrap gap-2">
-              {foodEntries.map((food, i) => (
-                <div
-                  key={i}
-                  className="px-4 py-2 border rounded-full text-xs font-medium flex items-center gap-2"
-                  style={{ background: `${theme.textPrimary}05`, borderColor: `${theme.textPrimary}10`, color: theme.textPrimary }}
-                >
-                  <span className="opacity-90">{food.name}</span>
-                  <span className="opacity-100 font-bold" style={{ color: accent }}>+{food.protein}g</span>
+      {/* ── Type what you ate ── */}
+      <Card theme={theme}>
+        <p className="text-[10px] uppercase tracking-[0.25em] mb-3" style={{ color: theme.textSecondary }}>
+          Kya khaya? Seedha likh do
+        </p>
+        <textarea
+          value={text}
+          onChange={(e) => { setText(e.target.value); setPreview(null); }}
+          rows={2}
+          placeholder="4 egg, 3 roti, 1 katori dal, 50g soya, 200g dahi"
+          className="w-full p-4 rounded-2xl border outline-none text-sm resize-none mb-3"
+          style={field}
+        />
+        <button
+          onClick={understand}
+          disabled={!text.trim()}
+          className="w-full py-3 rounded-2xl font-bold uppercase tracking-[0.2em] text-xs flex items-center justify-center gap-2 transition-all active:scale-95 disabled:opacity-40"
+          style={{ background: accent, color: theme.background }}
+        >
+          <Wand2 size={14} /> Samjho
+        </button>
+
+        {preview && (
+          <div className="mt-4 pt-4 border-t" style={{ borderColor: `${theme.textPrimary}10` }}>
+            {preview.items.length > 0 ? (
+              <>
+                <div className="space-y-2 mb-3">
+                  {preview.items.map((it, i) => (
+                    <div key={i} className="flex items-center justify-between text-sm rounded-xl px-3 py-2"
+                      style={{ background: `${theme.background}60`, color: theme.textPrimary }}>
+                      <span>{it.name}</span>
+                      <span className="flex items-center gap-3">
+                        <span style={{ color: theme.textSecondary }}>{it.kcal} kcal · {it.protein}g</span>
+                        <button onClick={() => dropPreviewItem(i)} style={{ color: theme.textSecondary }}>
+                          <X size={14} />
+                        </button>
+                      </span>
+                    </div>
+                  ))}
                 </div>
-              ))}
-            </div>
+                <p className="text-xs mb-3" style={{ color: theme.textSecondary }}>
+                  Total: <b style={{ color: accent }}>{Math.round(previewTotals.kcal)} kcal</b> ·{' '}
+                  <b style={{ color: accent }}>{Math.round(previewTotals.protein * 10) / 10}g protein</b>
+                </p>
+                <button onClick={confirmPreview}
+                  className="w-full py-3 rounded-2xl border font-bold uppercase tracking-[0.2em] text-xs transition-all active:scale-95"
+                  style={{ borderColor: accent, color: accent }}>
+                  Log me add karo
+                </button>
+              </>
+            ) : (
+              <p className="text-sm" style={{ color: theme.textSecondary }}>Kuch samajh nahi aaya, neeche list se chuno ya manual add karo.</p>
+            )}
+            {preview.unknown.length > 0 && (
+              <p className="text-xs mt-3" style={{ color: '#fbbf24' }}>
+                Nahi samjha: {preview.unknown.join(', ')}. Isko manual add kar sakte ho.
+              </p>
+            )}
           </div>
         )}
       </Card>
 
-      {/* ━━━━ WATER TRACKER ━━━━ */}
+      {/* ── Quick add ── */}
+      <Card theme={theme}>
+        <p className="text-[10px] uppercase tracking-[0.25em] mb-3" style={{ color: theme.textSecondary }}>Quick add (1 tap = 1 serving)</p>
+        <div className="flex flex-wrap gap-2">
+          {quick.map((f) => (
+            <button key={f.id} onClick={() => addFood(f.id)}
+              className="px-3 py-2 rounded-full border text-xs font-medium transition-all active:scale-95"
+              style={{ borderColor: `${theme.textPrimary}18`, color: theme.textPrimary, background: `${theme.textPrimary}05` }}>
+              {f.name} <span style={{ color: accent }}>{f.kcal}</span>
+            </button>
+          ))}
+          <button onClick={() => setShowCustom((s) => !s)}
+            className="px-3 py-2 rounded-full border text-xs font-medium flex items-center gap-1"
+            style={{ borderColor: accent, color: accent }}>
+            <Plus size={12} /> Manual
+          </button>
+        </div>
+
+        {showCustom && (
+          <div className="mt-4 grid grid-cols-3 gap-2">
+            <input placeholder="Naam" value={custom.name} onChange={(e) => setCustom({ ...custom, name: e.target.value })}
+              className="col-span-3 p-3 rounded-xl border outline-none text-sm" style={field} />
+            <input type="number" placeholder="kcal" value={custom.kcal} onChange={(e) => setCustom({ ...custom, kcal: e.target.value })}
+              className="p-3 rounded-xl border outline-none text-sm" style={field} />
+            <input type="number" placeholder="protein g" value={custom.protein} onChange={(e) => setCustom({ ...custom, protein: e.target.value })}
+              className="p-3 rounded-xl border outline-none text-sm" style={field} />
+            <button onClick={submitCustom} className="rounded-xl font-bold uppercase text-xs"
+              style={{ background: accent, color: theme.background }}>Add</button>
+          </div>
+        )}
+      </Card>
+
+      {/* ── Today's log ── */}
+      {entries.length > 0 && (
+        <Card theme={theme}>
+          <div className="flex items-center justify-between mb-3">
+            <p className="text-[10px] uppercase tracking-[0.25em]" style={{ color: theme.textSecondary }}>Aaj ka log</p>
+            <button onClick={resetLog} className="text-[9px] uppercase tracking-widest opacity-60 hover:opacity-100"
+              style={{ color: theme.textSecondary }}>Reset</button>
+          </div>
+          <div className="space-y-2">
+            {entries.map((e) => (
+              <div key={e.uid} className="flex items-center justify-between text-sm py-2 border-b last:border-0"
+                style={{ borderColor: `${theme.textPrimary}08`, color: theme.textPrimary }}>
+                <span>{e.name}</span>
+                <span className="flex items-center gap-3">
+                  <span style={{ color: theme.textSecondary }}>{e.kcal} kcal</span>
+                  <b style={{ color: accent }}>{e.protein}g</b>
+                  <button onClick={() => removeEntry(e.uid)} style={{ color: theme.textSecondary }}><X size={14} /></button>
+                </span>
+              </div>
+            ))}
+          </div>
+        </Card>
+      )}
+
+      {/* ── Water ── */}
       <Card theme={theme}>
         <div className="flex items-center gap-2 mb-4">
           <Droplets size={16} style={{ color: '#38bdf8' }} />
-          <span className="text-[10px] font-semibold uppercase tracking-[0.25em]" style={{ color: theme.textSecondary }}>
-            Water Intake
+          <span className="text-[10px] uppercase tracking-[0.25em]" style={{ color: theme.textSecondary }}>Water</span>
+          <span className="ml-auto text-xs font-semibold" style={{ color: waterPct >= 100 ? accent : theme.textSecondary }}>
+            {waterVal} / {habitGoals.water} glass {waterPct >= 100 && '✓'}
           </span>
         </div>
-
-        <div className="flex items-center justify-between mb-3">
-          <span className="text-xs font-medium" style={{ color: theme.textPrimary }}>
-            {waterVal} {waterVal === 1 ? 'glass' : 'glasses'}
-          </span>
-          <span className="text-xs font-semibold" style={{ color: waterPct >= 100 ? accent : theme.textSecondary }}>
-            {waterVal} / {habitGoals.water} glasses {waterPct >= 100 && '✓'}
-          </span>
-        </div>
-
         <div className="flex items-center gap-2">
-          <button
-            onClick={() => updateWater(-1)}
-            className="w-8 h-8 rounded-lg flex items-center justify-center text-sm font-bold transition-all active:scale-90 border"
-            style={{ borderColor: `${theme.textPrimary}10`, color: theme.textSecondary, background: `${theme.background}80` }}
-          >
-            −
-          </button>
-          <div className="flex-1 h-3 rounded-full overflow-hidden" style={{ background: `${theme.textPrimary}10` }}>
-            <motion.div
-              animate={{ width: `${waterPct}%` }}
-              transition={{ duration: 0.5, ease: 'easeOut' }}
-              className="h-full rounded-full"
-              style={{ background: waterPct >= 100 ? accent : '#38bdf8' }}
-            />
+          <button onClick={() => updateWater(-1)}
+            className="w-9 h-9 rounded-lg border text-sm font-bold active:scale-90"
+            style={{ borderColor: `${theme.textPrimary}12`, color: theme.textSecondary }}>−</button>
+          <div className="flex-1 h-2 overflow-hidden" style={{ background: `${theme.textPrimary}12` }}>
+            <motion.div animate={{ width: `${waterPct}%` }} className="h-full"
+              style={{ background: waterPct >= 100 ? accent : '#38bdf8' }} />
           </div>
-          <button
-            onClick={() => updateWater(1)}
-            className="w-8 h-8 rounded-lg flex items-center justify-center text-sm font-bold transition-all active:scale-90 border"
-            style={{ borderColor: `${accent}20`, color: accent, background: `${accent}08` }}
-          >
-            +
-          </button>
-        </div>
-
-        {/* Quick add buttons */}
-        <div className="flex gap-2 mt-3">
-          {[1, 2, 3].map(n => (
-            <button
-              key={n}
-              onClick={() => updateWater(n)}
-              className="flex-1 py-2 rounded-xl text-[10px] font-semibold uppercase tracking-wider transition-all active:scale-95 border"
-              style={{ borderColor: `#38bdf830`, color: '#38bdf8', background: `#38bdf808` }}
-            >
-              +{n} Glass{n > 1 ? 'es' : ''}
-            </button>
-          ))}
+          <button onClick={() => updateWater(1)}
+            className="w-9 h-9 rounded-lg border text-sm font-bold active:scale-90"
+            style={{ borderColor: `${accent}30`, color: accent }}>+</button>
         </div>
       </Card>
     </motion.div>

@@ -33,7 +33,7 @@ const scheduleNotification = (title, body, triggerTime) => {
     if (delay <= 0) return null;
 
     return setTimeout(() => {
-        new Notification(title, { body, icon: '💪' });
+        new Notification(title, { body, icon: '/icon.svg' });
     }, delay);
 };
 
@@ -235,7 +235,7 @@ export default function RoutineScreen({ theme, accent }) {
             initial={{ opacity: 0, y: 24 }}
             animate={{ opacity: 1, y: 0, transition: { duration: 0.45, ease: [0.16, 1, 0.3, 1] } }}
             exit={{ opacity: 0, y: -20, transition: { duration: 0.3 } }}
-            className="min-h-screen p-6 pb-28 max-w-5xl mx-auto"
+            className="min-h-screen p-6 pt-20 pb-28 max-w-5xl mx-auto"
         >
             {/* ── Page Title ── */}
             <div className="mb-6 mt-4">
