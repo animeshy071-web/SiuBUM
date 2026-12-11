@@ -33,7 +33,7 @@ function Label({ icon: Icon, children, theme, color }) {
 // Tiny dependency-free line chart for weight/waist.
 function Sparkline({ points, color, theme }) {
   if (points.length < 2) {
-    return <p className="text-xs" style={{ color: theme.textSecondary }}>Graph ke liye kam se kam 2 entries chahiye.</p>;
+    return <p className="text-xs" style={{ color: theme.textSecondary }}>Add at least 2 entries to see a graph.</p>;
   }
   const W = 300, H = 80, P = 6;
   const min = Math.min(...points), max = Math.max(...points);
@@ -147,7 +147,7 @@ export default function BodyScreen({ theme, accent, stepCounter }) {
           <button onClick={active ? stop : start} disabled={!supported}
             className="col-span-3 py-3 rounded-2xl font-bold uppercase tracking-[0.2em] text-xs flex items-center justify-center gap-2 transition-all active:scale-95 disabled:opacity-40"
             style={active ? { border: `1px solid ${accent}`, color: accent } : { background: accent, color: theme.background }}>
-            {active ? <><Square size={13} /> Tracking band karo</> : <><Play size={13} /> Phone se count karo</>}
+            {active ? <><Square size={13} /> Stop tracking</> : <><Play size={13} /> Count with phone</>}
           </button>
           {[-500, 500, 1000].map((n) => (
             <button key={n} onClick={() => addManual(n)}
@@ -160,14 +160,14 @@ export default function BodyScreen({ theme, accent, stepCounter }) {
         {error && <p className="text-xs mt-3" style={{ color: '#fbbf24' }}>{error}</p>}
         <p className="text-[10px] mt-3 leading-relaxed" style={{ color: theme.textSecondary }}>
           {native
-            ? 'Phone ka step sensor din bhar ginta hai, app band ho tab bhi. Ek baar "Phone se count karo" dabao aur permission allow karo.'
-            : 'Browser me count tabhi hota hai jab app khula ho aur screen on ho. Pura din count ke liye Android app install karo.'}
+            ? 'Your phone\'s step sensor counts all day, even when the app is closed. Tap "Count with phone" once and allow the permission.'
+            : 'In a browser, steps only count while the app is open and the screen is on. Install the Android app for all-day counting.'}
         </p>
       </Card>
 
       {/* ── Weight & waist ── */}
       <Card theme={theme}>
-        <Label icon={Scale} theme={theme} color={accent}>Weight & waist (hafte me 1-2 baar)</Label>
+        <Label icon={Scale} theme={theme} color={accent}>Weight & waist (1-2 times a week)</Label>
         <div className="grid grid-cols-3 gap-2 mb-4">
           <input type="number" inputMode="decimal" placeholder="kg" value={weight} onChange={(e) => setWeight(e.target.value)}
             className="p-3 rounded-xl border outline-none text-sm" style={field} />
@@ -222,8 +222,8 @@ export default function BodyScreen({ theme, accent, stepCounter }) {
         </div>
         <p className="text-xs" style={{ color: theme.textSecondary }}>
           {stats.avgKcal !== null
-            ? <>Pichle 7 din ka average: <b style={{ color: theme.textPrimary }}>{stats.avgKcal} kcal</b>, <b style={{ color: theme.textPrimary }}>{stats.avgProtein}g protein</b></>
-            : 'Khana log karna shuru karo, yaha weekly average dikhega.'}
+            ? <>Last 7 days average: <b style={{ color: theme.textPrimary }}>{stats.avgKcal} kcal</b>, <b style={{ color: theme.textPrimary }}>{stats.avgProtein}g protein</b></>
+            : 'Start logging food to see your weekly average here.'}
         </p>
       </Card>
     </motion.div>
