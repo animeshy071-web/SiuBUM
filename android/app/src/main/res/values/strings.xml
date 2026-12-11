@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">siuBum</string>
+    <string name="title_activity_main">siuBum</string>
+    <string name="package_name">com.animesh.siubum</string>
+    <string name="custom_url_scheme">com.animesh.siubum</string>
+</resources>

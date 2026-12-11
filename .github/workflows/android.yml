@@ -1,0 +1,59 @@
+name: Android APK
+
+# Builds the siuBum Android app and publishes the APK as a GitHub Release
+# so anyone can download it from the repo's Releases page.
+
+on:
+  push:
+    branches: [main, glow-up]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Build web app
+        run: |
+          npm ci
+          npm run build
+          npx cap sync android
+
+      - name: Build APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+          cp app/build/outputs/apk/debug/app-debug.apk ../siuBum.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: siuBum-apk
+          path: siuBum.apk
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="v1.0.${{ github.run_number }}"
+          gh release create "$TAG" siuBum.apk \
+            --title "siuBum $TAG" \
+            --target "${{ github.sha }}" \
+            --notes "Download **siuBum.apk** below and open it on your Android phone (allow 'Install unknown apps' if asked). Built from ${{ github.ref_name }} @ ${GITHUB_SHA::7}." \
+            --latest
