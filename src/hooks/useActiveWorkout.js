@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { updateExercisePerf } from '../performanceStore';
 
 export function useActiveWorkout(workoutSession, sessionConfig, onFinish) {
-  const restTime = sessionConfig?.restTime ?? 60;
+  const defaultRest = sessionConfig?.restTime ?? 60;
   const [currentExIndex, setCurrentExIndex] = useState(0);
 
   const [exercises, setExercises] = useState(() =>
@@ -40,6 +40,7 @@ export function useActiveWorkout(workoutSession, sessionConfig, onFinish) {
   // (tap did nothing) and the rest timer was started from inside the updater.
   const toggleSet = (setIndex) => {
     const ex = exercises[currentExIndex];
+    const restTime = ex.rest ?? defaultRest; // preset plans carry their own rest
     const wasDone = ex.setsData[setIndex].done;
     setExercises(prev => prev.map((e, i) => i !== currentExIndex ? e : {
       ...e,

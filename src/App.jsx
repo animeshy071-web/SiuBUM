@@ -183,7 +183,7 @@ export default function App() {
     customExercises, handleAddCustom, handleRemoveCustom,
     workoutSession, handleAddToWorkout,
     isWorkoutActive, gymSetup, sessionConfig,
-    startWorkout, confirmSetup, cancelSetup, finishWorkout,
+    startWorkout, startPlan, confirmSetup, cancelSetup, finishWorkout,
   } = useWorkoutSession();
 
   // ── Navigation & Menu ──────────────────────────────────────────────────
@@ -360,6 +360,7 @@ export default function App() {
             accent={accent}
             name={name}
             onNavigate={setCurrentTab}
+            onStartPlan={startPlan}
           />
         )}
 

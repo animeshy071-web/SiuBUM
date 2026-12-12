@@ -103,6 +103,11 @@ export default function GymSetupScreen({ workoutSession, theme, accent, onStart,
             Rest Time Between Sets
           </p>
         </div>
+        {workoutSession.some(e => e.rest) && (
+          <p className="text-xs mb-4" style={{ color: theme.textSecondary }}>
+            Plan exercises use their own rest times (60–90 s isolation, 2–3 min heavy lifts). The value below is only the fallback.
+          </p>
+        )}
 
         {/* Preset pills */}
         <div className="flex flex-wrap gap-2 mb-4">

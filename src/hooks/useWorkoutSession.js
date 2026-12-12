@@ -31,6 +31,12 @@ export function useWorkoutSession() {
     setWorkoutSession(prev => prev.some(x => x.name === ex.name) ? prev : [...prev, ex]);
   }, []);
 
+  // One-tap start for a preset plan day: replaces the queue and opens setup.
+  const startPlan = useCallback((exercises) => {
+    setWorkoutSession(exercises);
+    setGymSetup(true);
+  }, []);
+
   const startWorkout = () => {
     if (workoutSession.length > 0) setGymSetup(true);
   };
@@ -71,6 +77,7 @@ export function useWorkoutSession() {
     gymSetup,
     sessionConfig,
     startWorkout,
+    startPlan,
     confirmSetup,
     cancelSetup,
     finishWorkout,

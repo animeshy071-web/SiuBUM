@@ -8,6 +8,7 @@ const pageVariants = {
   exit: { opacity: 0, y: -20, transition: { duration: 0.3, ease: 'easeIn' } },
 };
 
+import PlanCard from '../components/PlanCard';
 import { storage } from '../services/storage';
 import { getGoals } from '../services/goals';
 import { loadTodayEntries, totalsOf } from '../services/foodLog';
@@ -34,7 +35,7 @@ function Card({ children, onClick, className = '', theme }) {
   );
 }
 
-export default function HomeScreen({ theme, accent, name, onNavigate }) {
+export default function HomeScreen({ theme, accent, name, onNavigate, onStartPlan }) {
   // Read current data from localStorage for dashboard display
   const tk = todayKey();
   const allTasks = lsGet('siuRoutineTasks', {});
@@ -87,6 +88,8 @@ export default function HomeScreen({ theme, accent, name, onNavigate }) {
           Yo, {name || 'Beast'}
         </h2>
       </div>
+
+      <PlanCard theme={theme} accent={accent} onStartPlan={onStartPlan} />
 
       {/* ── Today's Workout ── */}
       <Card theme={theme} onClick={() => onNavigate('workout')}>

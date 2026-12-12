@@ -97,6 +97,9 @@ export default function WorkoutScreen({ workoutSession, sessionConfig, theme, ac
                             <p className="text-xs mt-1 tracking-widest uppercase font-medium" style={{ color: accent }}>
                                 {activeExercise.muscle} · {activeExercise.equipment}
                             </p>
+                            {activeExercise.note && (
+                                <p className="text-[11px] mt-1" style={{ color: theme.textSecondary }}>{activeExercise.note}</p>
+                            )}
                             {/* Set progress chips */}
                             <div className="flex items-center gap-1.5 mt-3">
                                 {activeExercise.setsData.map((s, i) => (
@@ -172,7 +175,7 @@ export default function WorkoutScreen({ workoutSession, sessionConfig, theme, ac
                                         />
                                         {!set.done && (
                                             <span className="text-[8px] tracking-wider" style={{ color: theme.textSecondary }}>
-                                                target: {activeExercise.targetReps}
+                                                target: {activeExercise.repRange || activeExercise.targetReps}
                                             </span>
                                         )}
                                     </div>
